@@ -4,13 +4,7 @@ O MiguéScript é uma minilinguagem com tipos estáticos e blocos condicionais. 
 
 ## Como executar
 
-Com Java 17 ou superior, baixe o [pacote da entrega](../entrega/Entregaveis_Analisador_JFlex_JCup.zip), extraia o ZIP e abra um terminal na pasta `MigueScript` extraída.
-
-```sh
-java -jar analisador.jar --arquivo exemplos/valido.mc
-```
-
-Para gerar o lexer e o parser e rodar os testes, instale o JDK 17 ou superior e o Maven. Na raiz do repositório, execute a sequência abaixo. A primeira compilação baixa as dependências.
+Clone ou baixe este repositório. Na pasta que contém o `pom.xml`, use o JDK 17 ou superior e o Maven para gerar o lexer e o parser, rodar os testes e executar o exemplo. A primeira compilação baixa as dependências.
 
 ```sh
 mvn clean verify
