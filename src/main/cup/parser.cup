@@ -1,0 +1,115 @@
+package minic;
+
+import java_cup.runtime.Symbol;
+import java.util.ArrayList;
+import java.util.List;
+
+parser code {:
+    @Override public void syntax_error(Symbol current) {
+        Token token = (Token) current.value;
+        String found = current.sym == Tokens.EOF
+            ? "fim do arquivo" : "'" + token.text() + "'";
+        throw new AnalysisException(new Diagnostic(
+            Diagnostic.Phase.SYNTACTIC, token.position(),
+            "Essa desculpa veio fora de ordem. Token inesperado: " + found + "."));
+    }
+:};
+
+terminal Token CONTA, BOATO, PROCEDE, MIGUE, NA_TEORIA, NA_PRATICA, NUM, ID;
+terminal Token LPAREN, RPAREN, LBRACE, RBRACE, SEMI, ASSIGN;
+terminal Token OR, AND, EQ, NE, LT, LE, GT, GE, PLUS, MINUS, TIMES, DIV, NOT;
+
+non terminal Ast.Program program;
+non terminal List<Ast.Stmt> statements;
+non terminal Ast.Stmt statement;
+non terminal Ast.Block block, else_part;
+non terminal Ast.Type type;
+non terminal Ast.Expr expression, disjunction, conjunction, equality, relation;
+non terminal Ast.Expr sum, product, unary, primary;
+
+start with program;
+
+program ::= statements:items
+    {: RESULT = new Ast.Program(List.copyOf(items)); :}
+  ;
+
+statements ::= statements:items statement:item
+    {: items.add(item); RESULT = items; :}
+  | {: RESULT = new ArrayList<Ast.Stmt>(); :}
+  ;
+
+statement ::= type:t ID:name ASSIGN expression:value SEMI
+    {: RESULT = new Ast.Declaration(t, name, value); :}
+  | ID:name ASSIGN expression:value SEMI
+    {: RESULT = new Ast.Assignment(name, value); :}
+  | NA_TEORIA LPAREN expression:condition RPAREN block:yes else_part:no
+    {: RESULT = new Ast.Conditional(condition, yes, no); :}
+  ;
+
+block ::= LBRACE statements:items RBRACE
+    {: RESULT = new Ast.Block(List.copyOf(items)); :}
+  ;
+
+else_part ::= NA_PRATICA block:body {: RESULT = body; :}
+  | {: RESULT = null; :}
+  ;
+
+type ::= CONTA {: RESULT = Ast.Type.INT; :}
+  | BOATO {: RESULT = Ast.Type.BOOL; :}
+  ;
+
+expression ::= disjunction:expr {: RESULT = expr; :};
+
+disjunction ::= disjunction:left OR:op conjunction:right
+    {: RESULT = new Ast.Binary(left, op, right); :}
+  | conjunction:expr {: RESULT = expr; :}
+  ;
+
+conjunction ::= conjunction:left AND:op equality:right
+    {: RESULT = new Ast.Binary(left, op, right); :}
+  | equality:expr {: RESULT = expr; :}
+  ;
+
+equality ::= equality:left EQ:op relation:right
+    {: RESULT = new Ast.Binary(left, op, right); :}
+  | equality:left NE:op relation:right
+    {: RESULT = new Ast.Binary(left, op, right); :}
+  | relation:expr {: RESULT = expr; :}
+  ;
+
+relation ::= relation:left LT:op sum:right
+    {: RESULT = new Ast.Binary(left, op, right); :}
+  | relation:left LE:op sum:right
+    {: RESULT = new Ast.Binary(left, op, right); :}
+  | relation:left GT:op sum:right
+    {: RESULT = new Ast.Binary(left, op, right); :}
+  | relation:left GE:op sum:right
+    {: RESULT = new Ast.Binary(left, op, right); :}
+  | sum:expr {: RESULT = expr; :}
+  ;
+
+sum ::= sum:left PLUS:op product:right
+    {: RESULT = new Ast.Binary(left, op, right); :}
+  | sum:left MINUS:op product:right
+    {: RESULT = new Ast.Binary(left, op, right); :}
+  | product:expr {: RESULT = expr; :}
+  ;
+
+product ::= product:left TIMES:op unary:right
+    {: RESULT = new Ast.Binary(left, op, right); :}
+  | product:left DIV:op unary:right
+    {: RESULT = new Ast.Binary(left, op, right); :}
+  | unary:expr {: RESULT = expr; :}
+  ;
+
+unary ::= NOT:op unary:expr {: RESULT = new Ast.Unary(op, expr); :}
+  | MINUS:op unary:expr {: RESULT = new Ast.Unary(op, expr); :}
+  | primary:expr {: RESULT = expr; :}
+  ;
+
+primary ::= NUM:t {: RESULT = new Ast.Literal(t, Ast.Type.INT); :}
+  | PROCEDE:t {: RESULT = new Ast.Literal(t, Ast.Type.BOOL); :}
+  | MIGUE:t {: RESULT = new Ast.Literal(t, Ast.Type.BOOL); :}
+  | ID:name {: RESULT = new Ast.Variable(name); :}
+  | LPAREN expression:expr RPAREN {: RESULT = expr; :}
+  ;
